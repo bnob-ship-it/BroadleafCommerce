@@ -109,3 +109,42 @@ managing static pages and content. We also include a powerful content targeting 
 business users to dynamically drive the most appropriate content to users.
 
 Please [contact us](http://broadleafcommerce.com/contact) for information.
+
+## API Documentation
+
+BroadleafCommerce now includes comprehensive REST API documentation powered by SpringDoc OpenAPI. The API provides programmatic access to core e-commerce functionality including checkout operations.
+
+### Accessing the API Documentation
+
+When running BroadleafCommerce locally, you can access the interactive Swagger UI documentation at:
+
+```
+http://localhost:8080/swagger-ui.html
+```
+
+The Swagger UI provides:
+- Interactive API documentation with request/response examples
+- Ability to test API endpoints directly from the browser
+- Complete schema definitions for all request and response models
+- Authentication requirements and error response documentation
+
+### Checkout API
+
+The Checkout API provides endpoints for managing the checkout process:
+
+- **POST /api/v1/checkout/order-details** - Save customer email and order information
+- **POST /api/v1/checkout/process** - Complete the checkout process and finalize the order
+- **POST /api/v1/checkout/passthrough** - Process checkout with passthrough payments (e.g., COD)
+
+All endpoints return standardized JSON responses with appropriate HTTP status codes and error messages.
+
+### API Structure
+
+The REST API follows RESTful conventions and includes:
+- Consistent error handling with meaningful error messages
+- Comprehensive input validation
+- OpenAPI 3.0 specification compliance
+- JSON request/response format
+- Proper HTTP status codes (200, 400, 404, 500)
+
+For detailed endpoint documentation, request/response schemas, and interactive testing, visit the Swagger UI when running the application locally.
