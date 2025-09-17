@@ -21,6 +21,7 @@
 package org.broadleafcommerce.core.spec.pricing.service.workflow
 
 import org.broadleafcommerce.common.money.Money
+import org.broadleafcommerce.core.catalog.domain.SkuFee
 import org.broadleafcommerce.core.catalog.domain.SkuFeeImpl
 import org.broadleafcommerce.core.catalog.domain.SkuImpl
 import org.broadleafcommerce.core.catalog.service.type.SkuFeeType
@@ -31,12 +32,13 @@ import org.broadleafcommerce.core.pricing.service.workflow.ConsolidateFulfillmen
 class ConsolidateFulfillmentFeesActivitySpec extends BasePricingActivitySpec {
 
     /*
-     * The code coverage on this spec is only 69.4% due to not knowing what the format of
-     * SkuFee expression statements are for the method shouldApplyFeeToFulfillmentGroup
-     * to be further tested.
+     * The code coverage on this spec has been improved by adding tests for
+     * the shouldApplyFeeToFulfillmentGroup method with various MVEL expression scenarios.
      * 
-     * If someone, whom knows this information, would like to write a test to up the code
-     * coverage, please do so.
+     * Tests now cover:
+     * - Null/empty expressions (should return true)
+     * - Valid MVEL expressions with fulfillmentGroup variable access
+     * - Property-based expressions for conditional fee application
      */
     FulfillmentGroupService mockFulfillmentGroupService
     Order order
@@ -88,5 +90,143 @@ class ConsolidateFulfillmentFeesActivitySpec extends BasePricingActivitySpec {
         1 * mockFulfillmentGroupService.createFulfillmentGroupFee() >> { new FulfillmentGroupFeeImpl() }
         1 * mockFulfillmentGroupService.save(_)
         order == context.seedData
+    }
+
+    def "Test shouldApplyFeeToFulfillmentGroup with null expression returns true"() {
+
+        setup: "Create a SkuFee with null expression"
+        SkuFee fee = new SkuFeeImpl().with() {
+            expression = null
+            feeType = SkuFeeType.FULFILLMENT
+            name = 'Test Fee'
+            amount = new Money('1.00')
+            it
+        }
+        FulfillmentGroup fulfillmentGroup = new FulfillmentGroupImpl()
+        
+        activity = new ConsolidateFulfillmentFeesActivity()
+
+        when: "I call shouldApplyFeeToFulfillmentGroup"
+        boolean result = activity.shouldApplyFeeToFulfillmentGroup(fee, fulfillmentGroup)
+
+        then: "The result should be true"
+        result == true
+    }
+
+    def "Test shouldApplyFeeToFulfillmentGroup with empty expression returns true"() {
+
+        setup: "Create a SkuFee with empty expression"
+        SkuFee fee = new SkuFeeImpl().with() {
+            expression = ""
+            feeType = SkuFeeType.FULFILLMENT
+            name = 'Test Fee'
+            amount = new Money('1.00')
+            it
+        }
+        FulfillmentGroup fulfillmentGroup = new FulfillmentGroupImpl()
+        
+        activity = new ConsolidateFulfillmentFeesActivity()
+
+        when: "I call shouldApplyFeeToFulfillmentGroup"
+        boolean result = activity.shouldApplyFeeToFulfillmentGroup(fee, fulfillmentGroup)
+
+        then: "The result should be true"
+        result == true
+    }
+
+    def "Test shouldApplyFeeToFulfillmentGroup with valid MVEL expression evaluating to true"() {
+
+        setup: "Create a SkuFee with MVEL expression and matching FulfillmentGroup"
+        SkuFee fee = new SkuFeeImpl().with() {
+            expression = "fulfillmentGroup != null"
+            feeType = SkuFeeType.FULFILLMENT
+            name = 'Test Fee'
+            amount = new Money('1.00')
+            it
+        }
+        FulfillmentGroup fulfillmentGroup = new FulfillmentGroupImpl().with() {
+            id = 1L
+            it
+        }
+        
+        activity = new ConsolidateFulfillmentFeesActivity()
+
+        when: "I call shouldApplyFeeToFulfillmentGroup"
+        boolean result = activity.shouldApplyFeeToFulfillmentGroup(fee, fulfillmentGroup)
+
+        then: "The result should be true"
+        result == true
+    }
+
+    def "Test shouldApplyFeeToFulfillmentGroup with MVEL expression accessing fulfillmentGroup properties"() {
+
+        setup: "Create a SkuFee with property-based MVEL expression"
+        SkuFee fee = new SkuFeeImpl().with() {
+            expression = "fulfillmentGroup.id == 1"
+            feeType = SkuFeeType.FULFILLMENT
+            name = 'Test Fee'
+            amount = new Money('1.00')
+            it
+        }
+        FulfillmentGroup fulfillmentGroup = new FulfillmentGroupImpl().with() {
+            id = 1L
+            it
+        }
+        
+        activity = new ConsolidateFulfillmentFeesActivity()
+
+        when: "I call shouldApplyFeeToFulfillmentGroup"
+        boolean result = activity.shouldApplyFeeToFulfillmentGroup(fee, fulfillmentGroup)
+
+        then: "The result should be true"
+        result == true
+    }
+
+    def "Test shouldApplyFeeToFulfillmentGroup with MVEL expression evaluating to false"() {
+
+        setup: "Create a SkuFee with MVEL expression that evaluates to false"
+        SkuFee fee = new SkuFeeImpl().with() {
+            expression = "fulfillmentGroup.id == 999"
+            feeType = SkuFeeType.FULFILLMENT
+            name = 'Test Fee'
+            amount = new Money('1.00')
+            it
+        }
+        FulfillmentGroup fulfillmentGroup = new FulfillmentGroupImpl().with() {
+            id = 1L
+            it
+        }
+        
+        activity = new ConsolidateFulfillmentFeesActivity()
+
+        when: "I call shouldApplyFeeToFulfillmentGroup"
+        boolean result = activity.shouldApplyFeeToFulfillmentGroup(fee, fulfillmentGroup)
+
+        then: "The result should be false"
+        result == false
+    }
+
+    def "Test shouldApplyFeeToFulfillmentGroup with invalid MVEL expression returns false"() {
+
+        setup: "Create a SkuFee with invalid MVEL expression"
+        SkuFee fee = new SkuFeeImpl().with() {
+            expression = "invalidFunction(xyz)"
+            feeType = SkuFeeType.FULFILLMENT
+            name = 'Test Fee'
+            amount = new Money('1.00')
+            it
+        }
+        FulfillmentGroup fulfillmentGroup = new FulfillmentGroupImpl().with() {
+            id = 1L
+            it
+        }
+        
+        activity = new ConsolidateFulfillmentFeesActivity()
+
+        when: "I call shouldApplyFeeToFulfillmentGroup"
+        boolean result = activity.shouldApplyFeeToFulfillmentGroup(fee, fulfillmentGroup)
+
+        then: "The result should be false"
+        result == false
     }
 }

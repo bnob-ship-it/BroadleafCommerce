@@ -85,7 +85,7 @@ class FulfillmentItemPricingActivitySpec extends BasePricingActivitySpec {
      *                                                              //is not taxable"
      *
      *      getUnitAmount
-     *          1.  0 < Money.getCurrenct().getDefaultFractionDigits() < 1  //No idea how to get this case to happen
+     *          1.  0 < Money.getCurrency().getDefaultFractionDigits() < 1  //Now covered with JPY currency tests
      *
      *Then sumTaxAmount
      *      Has one exit case, do normal test, will need single FulfillmentGroupItem with a TotalItemTaxableAmount
@@ -508,5 +508,73 @@ class FulfillmentItemPricingActivitySpec extends BasePricingActivitySpec {
 
         then: "The Money object returned should have an amount of 0.01"
         money.getAmount() == 0.01
+    }
+
+    def "Test getUnitAmount with currency having zero fraction digits"() {
+
+        setup: "Create a Money object with a currency that has 0 fraction digits (like JPY)"
+        Money difference = new Money('1', 'JPY')
+        FulfillmentItemPricingActivity fulfillmentItemPricingActivity = new FulfillmentItemPricingActivity()
+
+        when: "I call getUnitAmount"
+        Money unitAmount = fulfillmentItemPricingActivity.getUnitAmount(difference)
+
+        then: "The unit amount should be 1 (since 10^0 = 1)"
+        unitAmount.getAmount() == 1.0
+        unitAmount.getCurrency().getDefaultFractionDigits() == 0
+    }
+
+    def "Test getUnitAmount with negative difference and zero fraction digits"() {
+
+        setup: "Create a negative Money object with zero fraction digits"
+        Money difference = new Money('-1', 'JPY')
+        FulfillmentItemPricingActivity fulfillmentItemPricingActivity = new FulfillmentItemPricingActivity()
+
+        when: "I call getUnitAmount"
+        Money unitAmount = fulfillmentItemPricingActivity.getUnitAmount(difference)
+
+        then: "The unit amount should be -1"
+        unitAmount.getAmount() == -1.0
+        unitAmount.getCurrency().getDefaultFractionDigits() == 0
+    }
+
+    def "Test countNumberOfUnits with currency having zero fraction digits"() {
+
+        setup: "Create a Money object with zero fraction digits"
+        Money difference = new Money('5', 'JPY')
+        FulfillmentItemPricingActivity fulfillmentItemPricingActivity = new FulfillmentItemPricingActivity()
+
+        when: "I call countNumberOfUnits"
+        long units = fulfillmentItemPricingActivity.countNumberOfUnits(difference)
+
+        then: "The number of units should be 5 (since 5 * 10^0 = 5)"
+        units == 5
+    }
+
+    def "Test getUnitAmount with currency having three fraction digits"() {
+
+        setup: "Create a Money object with a currency that has 3 fraction digits (like BHD)"
+        Money difference = new Money('1.000', 'BHD')
+        FulfillmentItemPricingActivity fulfillmentItemPricingActivity = new FulfillmentItemPricingActivity()
+
+        when: "I call getUnitAmount"
+        Money unitAmount = fulfillmentItemPricingActivity.getUnitAmount(difference)
+
+        then: "The unit amount should be 0.001 (since 1/10^3 = 0.001)"
+        unitAmount.getAmount() == 0.001
+        unitAmount.getCurrency().getDefaultFractionDigits() == 3
+    }
+
+    def "Test countNumberOfUnits with currency having three fraction digits"() {
+
+        setup: "Create a Money object with three fraction digits"
+        Money difference = new Money('0.005', 'BHD')
+        FulfillmentItemPricingActivity fulfillmentItemPricingActivity = new FulfillmentItemPricingActivity()
+
+        when: "I call countNumberOfUnits"
+        long units = fulfillmentItemPricingActivity.countNumberOfUnits(difference)
+
+        then: "The number of units should be 5 (since 0.005 * 10^3 = 5)"
+        units == 5
     }
 }

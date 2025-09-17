@@ -114,7 +114,7 @@ public class ConsolidateFulfillmentFeesActivity extends BaseActivity<ProcessCont
             synchronized (EXPRESSION_CACHE) {
                 HashMap<String, Object> vars = new HashMap<>();
                 vars.put("fulfillmentGroup", fulfillmentGroup);
-                MvelHelper.evaluateRule(feeExpression, vars, EXPRESSION_CACHE);
+                appliesToFulfillmentGroup = MvelHelper.evaluateRule(feeExpression, vars, EXPRESSION_CACHE);
             }
         }
 
